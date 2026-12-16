@@ -1,5 +1,7 @@
 package de.everforge.mod;
 
+import de.everforge.mod.harvester.Harvesters;
+import net.neoforged.bus.api.IEventBus;
 import de.everforge.mod.server.audit.PlayerCommandAudit;
 import de.everforge.mod.server.audit.PlayerPresenceTracker;
 import de.everforge.mod.server.create.CreateLogisticsNetworkManager;
@@ -19,12 +21,13 @@ import net.neoforged.fml.common.Mod;
 public final class EverforgeMod {
     public static final String MOD_ID = "everforge_mod";
 
-    public EverforgeMod() {
+    public EverforgeMod(IEventBus bus) {
         PlayerCommandAudit.install();
         PlayerPresenceTracker.install();
 
         ModList mods = ModList.get();
         if (mods.isLoaded("create")) {
+            Harvesters.register(bus);
             CreateLogisticsNetworkManager.install();
         }
         if (mods.isLoaded("openpartiesandclaims")) {
