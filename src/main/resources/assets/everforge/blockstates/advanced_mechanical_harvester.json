@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "everforge:block/advanced_mechanical_harvester",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "everforge:block/advanced_mechanical_harvester",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "everforge:block/advanced_mechanical_harvester",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "everforge:block/advanced_mechanical_harvester",
+      "y": 270
+    }
+  }
+}
