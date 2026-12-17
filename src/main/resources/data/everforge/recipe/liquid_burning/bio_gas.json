@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "createaddition" },
+    { "type": "neoforge:mod_loaded", "modid": "ratatouille" }
+  ],
+  "type": "createaddition:liquid_burning",
+  "burn_time": 4000,
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "ratatouille:bio_gas"
+    }
+  ],
+  "results": []
+}
