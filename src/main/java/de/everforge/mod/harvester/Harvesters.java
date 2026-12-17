@@ -10,6 +10,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -52,6 +53,19 @@ public final class Harvesters {
         event.enqueueWork(() -> MovementBehaviour.REGISTRY.register(BLOCK.get(), new FilteredMovement()));
     }
 
+    // Body blocks of growing plants have no standalone item.
+    private static ItemStack plantFilterStack(Block block) {
+        if (block == Blocks.TWISTING_VINES_PLANT)
+            return new ItemStack(Items.TWISTING_VINES);
+        if (block == Blocks.WEEPING_VINES_PLANT)
+            return new ItemStack(Items.WEEPING_VINES);
+        if (block == Blocks.KELP_PLANT)
+            return new ItemStack(Items.KELP);
+        if (block == Blocks.CAVE_VINES || block == Blocks.CAVE_VINES_PLANT)
+            return new ItemStack(Items.GLOW_BERRIES);
+        return new ItemStack(block);
+    }
+
     private static final class FilteredMovement extends HarvesterMovementBehaviour {
         @Override
         public void visitNewPosition(MovementContext context, BlockPos pos) {
@@ -62,7 +76,7 @@ public final class Harvesters {
             var filter = context.getFilterFromBE();
             if (!filter.isEmpty()) {
                 var target = context.world.getBlockState(pos);
-                if (target.isAir() || !filter.test(context.world, new ItemStack(target.getBlock())))
+                if (target.isAir() || !filter.test(context.world, plantFilterStack(target.getBlock())))
                     return;
             }
             super.visitNewPosition(context, pos);
