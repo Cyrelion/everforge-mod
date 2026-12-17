@@ -3,5 +3,9 @@
   "itemGroup.everforge.main": "Everforge",
   "everforge.ponder.selective_harvest.header": "Wurzeln ernten und Pilze stehen lassen",
   "everforge.ponder.selective_harvest.text_1": "Erlaube vor dem Zusammenbau im vorderen Filter nur Wurzeln und Nethersprossen.",
-  "everforge.ponder.selective_harvest.text_2": "Der Pilz bleibt auf dem Nylium stehen und kann zu einem Riesenpilz heranwachsen."
+  "everforge.ponder.selective_harvest.text_2": "Der Pilz bleibt auf dem Nylium stehen und kann zu einem Riesenpilz heranwachsen.",
+  "block.everforge.advanced_mechanical_tree_harvester": "Erweiterter mechanischer Baumernter",
+  "everforge.ponder.tree_protection.header": "Pflanzen beim Fällen schützen",
+  "everforge.ponder.tree_protection.text_1": "Ohne Filter bleibt der Baumernter inaktiv. Setze einen Listenfilter im Erlauben-Modus ein.",
+  "everforge.ponder.tree_protection.text_2": "Treffer bleiben stehen. Schütze den Wirrpilz und den Boden, damit nur Wurzeln und Warzenblöcke verschwinden."
 }

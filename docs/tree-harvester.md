@@ -1,0 +1,36 @@
+# Advanced Mechanical Tree Harvester
+
+Target 0.6.0 · Minecraft 1.21.1 · NeoForge 21.1.250 · Create 6.0.10-280
+
+Craft one Advanced Mechanical Harvester, one Mechanical Saw and one Mechanical Drill together, in any arrangement. Mount the two tools facing outward on opposite faces of a plank. Attach storage elsewhere on the moving structure. Leave a clear parking space for every block of the structure. A minecart assembler can reverse the local orientation of the tools.
+
+## Protection
+
+An empty slot disables cutting. With an item in the slot, a **positive Create match protects** the block. The test uses the standing block's item before loot generation. Twisting vines, weeping vines, kelp and cave vines share their body and head representation (glow berries for cave vines). This uses the same mapping as the crop harvester from PR #5.
+
+- A single item protects that item.
+- An allow list protects the listed entries. For a warped farm include warped fungus, warped nylium and netherrack. Substitute crimson fungus and crimson nylium for a crimson farm.
+- A deny list protects everything except its entries. A deny list containing only warped wart blocks will cut only warped wart blocks among ordinary breakable targets.
+- Attribute filters retain Create's native any/all, inversion and deny settings. A nested list is evaluated as a predicate by its parent. For example, an outer allow list containing a deny list of roots protects everything except those roots.
+
+An inserted filter with no matching entries is different from an empty slot. It can allow widespread cutting. A protected solid stops travel. Remove the obstruction or reverse the drive. The tool does not replant or sort drops.
+
+## Integration and limits
+
+The tree tool has its own block, item and movement registration and shares the existing filter block entity and renderer. Create owns the slot NBT, filter returns, movement progress, inventory insertion and overflow. The tree tool uses Create's breaker path and targets the same working plane as the crop harvester. Its rear face does not cut.
+
+Create's translating collider calls canBreak without the moving block's data. TreeCollisionMixin wraps that call, using the collider position minus the anchor to locate the exact tool and filter. Other tools call the original operation unchanged. A missing filter, a disabled actor, reverse motion or a protected solid cannot acquire a collision exemption. The server checks again at the actual cut. A veto on a solid stalls the actor and retries once per second.
+
+After the first successful log cut, TreeCutter finds the remainder. TreeSelection exposes only the lists. The tool deduplicates positions, reads the current state and applies the same checks to each cut. A NeoForge fake player makes Create post a cancellable BreakEvent. Standard tree discovery stays in loaded chunks within 64 blocks of the cut and abandons the additional harvest when its 65,536-read budget is exhausted. Vine chains are cut tip first with a 128-segment bound. Third-party bulk destruction routines are not invoked.
+
+Protection governs the tool's cuts. Normal world updates such as unsupported attachments, subsequent leaf decay or disassembling a structure into occupied space still use game and Create rules. Keep supports and parking areas clear of the cutting path.
+
+## Repeatable dedicated-server check
+
+Use an empty disposable superflat world with cheats or server console access. The fixture writes at X 0–28, Y 81–87, Z 90–92. Run the following in the Overworld.
+
+1. Run `forceload add -16 64 47 111` and wait for the chunks to load.
+2. Submit the non-comment lines in [setup.mcfunction](../scripts/tests/tree-harvester/setup.mcfunction) to the server console in order.
+3. Wait until the carriage parks at X 20 (allow 15 seconds at 20 TPS). Submit [check.mcfunction](../scripts/tests/tree-harvester/check.mcfunction) the same way.
+4. Require all five PASS messages for collision, plants, crown, storage and filter. A missing message is a failure. The shroomlight in the crown is deliberately protected. The solid stop is netherrack.
+5. Run `forceload remove -16 64 47 111` when done. Use a fresh world for the next run.

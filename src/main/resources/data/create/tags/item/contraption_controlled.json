@@ -3,6 +3,10 @@
     {
       "id": "everforge:advanced_mechanical_harvester",
       "required": false
+    },
+    {
+      "id": "everforge:advanced_mechanical_tree_harvester",
+      "required": false
     }
   ]
 }

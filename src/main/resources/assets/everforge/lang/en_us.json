@@ -3,5 +3,9 @@
   "itemGroup.everforge.main": "Everforge",
   "everforge.ponder.selective_harvest.header": "Harvesting roots while keeping fungi",
   "everforge.ponder.selective_harvest.text_1": "Before assembly, set the front filter to allow roots and Nether sprouts.",
-  "everforge.ponder.selective_harvest.text_2": "The fungus stays on the nylium and can grow into a huge fungus."
+  "everforge.ponder.selective_harvest.text_2": "The fungus stays on the nylium and can grow into a huge fungus.",
+  "block.everforge.advanced_mechanical_tree_harvester": "Advanced Mechanical Tree Harvester",
+  "everforge.ponder.tree_protection.header": "Protecting plants while felling trees",
+  "everforge.ponder.tree_protection.text_1": "Without a filter the tool stays idle. Insert a List Filter in allow mode.",
+  "everforge.ponder.tree_protection.text_2": "Matches are protected. Include the warped fungus and soil to clear only the roots and wart block."
 }

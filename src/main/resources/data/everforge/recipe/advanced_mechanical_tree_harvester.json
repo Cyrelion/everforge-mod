@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "everforge:advanced_mechanical_harvester"
+    },
+    {
+      "item": "create:mechanical_saw"
+    },
+    {
+      "item": "create:mechanical_drill"
+    }
+  ],
+  "result": {
+    "id": "everforge:advanced_mechanical_tree_harvester",
+    "count": 1
+  }
+}
