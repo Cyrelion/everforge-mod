@@ -24,7 +24,7 @@ abstract class TreeCollisionMixin {
             TranslatingContraption contraption, BlockPos anchor, Direction motion) {
         if (breaker instanceof TreeHarvesterMovement tree && !state.getCollisionShape(level, pos).isEmpty()) {
             var tool = contraption.getBlocks().get(pos.subtract(anchor));
-            if (!tree.canEnter(level, contraption, tool, motion, state))
+            if (!tree.canEnter(level, contraption, tool, motion, pos, state))
                 return false;
         }
         return original.call(breaker, level, pos, state);

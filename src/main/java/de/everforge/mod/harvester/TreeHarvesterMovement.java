@@ -2,7 +2,8 @@ package de.everforge.mod.harvester;
 
 import com.simibubi.create.AllTags.AllBlockTags;
 import com.simibubi.create.content.contraptions.TranslatingContraption;
-import com.simibubi.create.content.contraptions.actors.harvester.HarvesterMovementBehaviour;
+import com.simibubi.create.content.contraptions.actors.harvester.HarvesterActorVisual;
+import com.simibubi.create.content.contraptions.actors.harvester.HarvesterRenderer;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.contraptions.render.ActorVisual;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
@@ -12,6 +13,7 @@ import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,20 +30,18 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour {
-    private static final HarvesterMovementBehaviour BLADE = new HarvesterMovementBehaviour();
 
     public boolean canEnter(Level level, TranslatingContraption contraption, StructureBlockInfo tool,
-                            Direction motion, BlockState obstacle) {
+                            Direction motion, BlockPos pos, BlockState obstacle) {
         if (tool == null || tool.nbt() == null || tool.state().getValue(HORIZONTAL_FACING) == motion.getOpposite()
                 || contraption.isActorTypeDisabled(new ItemStack(tool.state().getBlock())))
             return false;
         var filter = FilterItemStack.of(level.registryAccess(), tool.nbt().getCompound("Filter"));
-        return !protectedBy(level, filter, obstacle);
+        return !protectedBy(level, filter, obstacle) && TreeCutAccess.allows(level, contraption, pos);
     }
 
     private static boolean protectedBy(Level level, FilterItemStack filter, BlockState state) {
@@ -63,7 +63,8 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
 
     @Override
     public Vec3 getActiveAreaOffset(MovementContext context) {
-        return BLADE.getActiveAreaOffset(context);
+        // Keep the contact point inside the blade cell for sideways and vertical travel.
+        return Vec3.atLowerCornerOf(context.state.getValue(HORIZONTAL_FACING).getNormal()).scale(.45);
     }
 
     @Override
@@ -73,7 +74,8 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
         var state = level.getBlockState(pos);
         if (state.isAir() || state.liquid())
             return;
-        if (protectedBy(level, context.getFilterFromBE(), state) || !canBreak(level, pos, state)) {
+        if (protectedBy(level, context.getFilterFromBE(), state) || !canBreak(level, pos, state)
+                || !TreeCutAccess.allows(level, context.contraption, pos)) {
             if (!state.getCollisionShape(level, pos).isEmpty())
                 hold(context, pos);
             return;
@@ -102,7 +104,15 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
                     return;
                 context.data.remove("BlockedAt");
                 context.stall = false;
-                visitNewPosition(context, pos);
+                // A veto at 100% should not restart the crack animation every second.
+                // A different block must go through the full native breaker lifecycle.
+                boolean completed = context.data.contains("CompletedCut")
+                    && context.data.getCompound("CompletedCut").equals(NbtUtils.writeBlockState(context.world.getBlockState(pos)));
+                context.data.remove("CompletedCut");
+                if (completed)
+                    destroyBlock(context, pos);
+                else
+                    visitNewPosition(context, pos);
             }
             return;
         }
@@ -110,9 +120,16 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
     }
 
     @Override
+    public void stopMoving(MovementContext context) {
+        super.stopMoving(context);
+        TreeCutAccess.release(context);
+    }
+
+    @Override
     public void cancelStall(MovementContext context) {
         super.cancelStall(context);
         context.data.remove("BlockedAt");
+        context.data.remove("CompletedCut");
         context.stall = false;
     }
 
@@ -121,8 +138,10 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
         var level = (ServerLevel) context.world;
         var state = level.getBlockState(pos);
         if (!cut(context, level, pos, state, 1)) {
-            if (!state.getCollisionShape(level, pos).isEmpty())
+            if (!state.getCollisionShape(level, pos).isEmpty()) {
                 hold(context, pos);
+                context.data.put("CompletedCut", NbtUtils.writeBlockState(state));
+            }
             return;
         }
         if (TreeCutter.isLog(state) || TreeCutter.isRoot(state))
@@ -130,7 +149,8 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
     }
 
     boolean cut(MovementContext context, ServerLevel level, BlockPos pos, BlockState state, float chance) {
-        if (!canBreak(level, pos, state) || protectedBy(level, context.getFilterFromBE(), state))
+        if (!canBreak(level, pos, state) || protectedBy(level, context.getFilterFromBE(), state)
+                || !TreeCutAccess.allows(level, context.contraption, pos))
             return false;
         // A body block losing its support would otherwise pop its tips as world drops.
         // Cut the dependent part from the free end, never past a filter or a claim veto.
@@ -184,9 +204,11 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
         if (level.getBlockState(pos) != state || !canBreak(level, pos, state)
                 || protectedBy(level, context.getFilterFromBE(), state))
             return false;
-        // A non-null player makes BlockHelper post a cancellable NeoForge BreakEvent per position.
-        BlockHelper.destroyBlockAs(level, pos, FakePlayerFactory.getMinecraft(level), ItemStack.EMPTY,
-            chance, stack -> collectOrDropItem(context, stack));
+        // BlockHelper emits break particles before its player event. Ask first, then use
+        // the mechanical saw's playerless loot path so a veto cannot look like a cut.
+        if (!TreeCutAccess.requestBreak(context, level, pos, state))
+            return false;
+        BlockHelper.destroyBlock(level, pos, chance, stack -> collectOrDropItem(context, stack));
         return level.getBlockState(pos) != state;
     }
 
@@ -198,13 +220,14 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
     @Override
     @OnlyIn(Dist.CLIENT)
     public ActorVisual createVisual(VisualizationContext visualization, VirtualRenderWorld world, MovementContext context) {
-        return BLADE.createVisual(visualization, world, context);
+        return new HarvesterActorVisual(visualization, world, context);
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
     public void renderInContraption(MovementContext context, VirtualRenderWorld world,
                                     ContraptionMatrices matrices, MultiBufferSource buffers) {
-        BLADE.renderInContraption(context, world, matrices, buffers);
+        if (!VisualizationManager.supportsVisualization(context.world))
+            HarvesterRenderer.renderInContraption(context, world, matrices, buffers);
     }
 }
