@@ -21,7 +21,7 @@ The tree tool has its own block, item and movement registration and shares the e
 
 Create's translating collider calls canBreak without the moving block's data. TreeCollisionMixin wraps that call, using the collider position minus the anchor to locate the exact tool and filter. Other tools call the original operation unchanged. A missing filter, a disabled actor, reverse motion or a protected solid cannot acquire a collision exemption. The server checks again at the actual cut. A veto on a solid stalls the actor and retries once per second.
 
-After the first successful log cut, TreeCutter finds the remainder. TreeSelection exposes only the lists. The tool deduplicates positions, reads the current state and applies the same checks to each cut. A NeoForge fake player makes Create post a cancellable BreakEvent. Standard tree discovery stays in loaded chunks within 64 blocks of the cut and abandons the additional harvest when its 65,536-read budget is exhausted. Vine chains are cut tip first with a 128-segment bound. Third-party bulk destruction routines are not invoked.
+After the first successful log cut, TreeCutter finds the remainder. TreeSelection exposes only the lists. The tool deduplicates positions, reads the current state and applies the same checks to each cut. OpenPAC checks each target against the effective contraption anchor, including secondary cuts and instant plants. A per-actor Create automation player with no owner posts a cancellable NeoForge BreakEvent before particles and loot. A veto retains the solid obstruction and retries the completed cut without replaying the crack animation. A replacement block starts fresh. Standard tree discovery stays in loaded chunks within 64 blocks of the cut and abandons the additional harvest when its 65,536-read budget is exhausted. Vine chains are cut tip first with a 128-segment bound. Third-party bulk destruction routines are not invoked.
 
 Protection governs the tool's cuts. Normal world updates such as unsupported attachments, subsequent leaf decay or disassembling a structure into occupied space still use game and Create rules. Keep supports and parking areas clear of the cutting path.
 
@@ -34,3 +34,13 @@ Use an empty disposable superflat world with cheats or server console access. Th
 3. Wait until the carriage parks at X 20 (allow 15 seconds at 20 TPS). Submit [check.mcfunction](../scripts/tests/tree-harvester/check.mcfunction) the same way.
 4. Require all five PASS messages for collision, plants, crown, storage and filter. A missing message is a failure. The shroomlight in the crown is deliberately protected. The solid stop is netherrack.
 5. Run `forceload remove -16 64 47 111` when done. Use a fresh world for the next run.
+
+## Warped stem regression in an OpenPAC claim
+
+Use a fresh disposable world with OpenPAC and Create. Force-load the test area with `forceload add -16 -16 47 31`. Claim chunks (0,0) and (1,0) for the same owner with ordinary building protection enabled. Keep the two lanes clear at Y 82–87.
+
+1. Run [claim-setup.mcfunction](../scripts/tests/tree-harvester/claim-setup.mcfunction) in order. The saw lane uses super glue. The tree tool attaches directly to its barrel.
+2. After 15 seconds run [claim-check.mcfunction](../scripts/tests/tree-harvester/claim-check.mcfunction). Require three PASS messages. Repeat after another 20 seconds. Both barrels must contain five stems and one wart block.
+3. For a stalled machine inspect `execute as @e[type=create:gantry_contraption] run data get entity @s Contraption.Actors`. A progressing breaker has BreakingPos and Progress. BlockedAt with CompletedCut means the block survived the final cut. Check protection and support dependencies before restarting.
+4. Repeat on fresh lanes with the filter removed and with warped stem explicitly protected. In both cases the solid trunk must stop the tree tool. Keep the parking area in the same claim. OpenPAC can prevent disassembly in a foreign claim and cause the moving blocks to drop as items.
+5. Remove the test tickets with `forceload remove -16 -16 47 31`.
