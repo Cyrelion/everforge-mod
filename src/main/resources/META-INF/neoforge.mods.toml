@@ -16,6 +16,9 @@ Provides client branding and the foundation for server-side Everforge integratio
 [[mixins]]
 config="everforge_mod.mixins.json"
 
+[[mixins]]
+config="everforge_tree.mixins.json"
+
 [[dependencies.everforge_mod]]
 modId="neoforge"
 type="required"

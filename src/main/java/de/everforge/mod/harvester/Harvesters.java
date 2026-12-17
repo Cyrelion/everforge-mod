@@ -34,14 +34,23 @@ public final class Harvesters {
     private static final Supplier<Block> BLOCK = BLOCKS.register(ID, () -> new AdvancedHarvesterBlock(
         BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).mapColor(MapColor.METAL).forceSolidOn()));
     private static final Supplier<Item> ITEM = ITEMS.register(ID, () -> new BlockItem(BLOCK.get(), new Item.Properties()));
+    private static final String TREE_ID = "advanced_mechanical_tree_harvester";
+    private static final Supplier<Block> TREE = BLOCKS.register(TREE_ID, () -> new AdvancedHarvesterBlock(
+        BlockBehaviour.Properties.ofFullCopy(Blocks.ANDESITE).mapColor(MapColor.METAL).forceSolidOn()));
+    private static final Supplier<Item> TREE_ITEM = ITEMS.register(TREE_ID,
+        () -> new BlockItem(TREE.get(), new Item.Properties()));
+
     public static final Supplier<BlockEntityType<AdvancedHarvesterEntity>> TYPE = TYPES.register(ID,
-        () -> BlockEntityType.Builder.of(AdvancedHarvesterEntity::new, BLOCK.get()).build(null));
+        () -> BlockEntityType.Builder.of(AdvancedHarvesterEntity::new, BLOCK.get(), TREE.get()).build(null));
 
     public static void register(IEventBus bus) {
         TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.everforge.main"))
             .icon(() -> new ItemStack(ITEM.get()))
-            .displayItems((parameters, output) -> output.accept(ITEM.get())).build());
+            .displayItems((parameters, output) -> {
+                output.accept(ITEM.get());
+                output.accept(TREE_ITEM.get());
+            }).build());
         BLOCKS.register(bus);
         ITEMS.register(bus);
         TYPES.register(bus);
@@ -50,11 +59,14 @@ public final class Harvesters {
     }
 
     private static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> MovementBehaviour.REGISTRY.register(BLOCK.get(), new FilteredMovement()));
+        event.enqueueWork(() -> {
+            MovementBehaviour.REGISTRY.register(BLOCK.get(), new FilteredMovement());
+            MovementBehaviour.REGISTRY.register(TREE.get(), new TreeHarvesterMovement());
+        });
     }
 
     // Body blocks of growing plants have no standalone item.
-    private static ItemStack plantFilterStack(Block block) {
+    static ItemStack plantFilterStack(Block block) {
         if (block == Blocks.TWISTING_VINES_PLANT)
             return new ItemStack(Items.TWISTING_VINES);
         if (block == Blocks.WEEPING_VINES_PLANT)

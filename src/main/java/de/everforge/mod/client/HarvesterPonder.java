@@ -38,5 +38,25 @@ final class HarvesterPonder implements PonderPlugin {
                     .pointAt(util.vector().centerOf(2, 1, 1));
                 scene.idle(80);
             });
+
+        helper.forComponents(ResourceLocation.fromNamespaceAndPath(getModId(), "advanced_mechanical_tree_harvester"))
+            .addStoryBoard("tree_protection", (scene, util) -> {
+                scene.title("tree_protection", "Protecting plants while felling trees");
+                scene.configureBasePlate(0, 0, 5);
+                scene.world().showSection(util.select().layer(0), Direction.UP);
+                scene.idle(5);
+                scene.world().showSection(util.select().layer(1), Direction.DOWN);
+                scene.idle(10);
+                scene.overlay().showText(75)
+                    .text("Without a filter the tool stays idle. Insert a List Filter in allow mode.")
+                    .pointAt(util.vector().centerOf(2, 1, 3));
+                scene.idle(85);
+                scene.world().setBlock(util.grid().at(1, 1, 1), Blocks.AIR.defaultBlockState(), true);
+                scene.world().setBlock(util.grid().at(3, 1, 1), Blocks.AIR.defaultBlockState(), true);
+                scene.overlay().showText(70)
+                    .text("Matches are protected. Include the warped fungus and soil to clear only the roots and wart block.")
+                    .pointAt(util.vector().centerOf(2, 1, 1));
+                scene.idle(80);
+            });
     }
 }
