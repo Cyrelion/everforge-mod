@@ -17,7 +17,7 @@ An inserted filter with no matching entries is different from an empty slot. It 
 
 ## Integration and limits
 
-The tree tool has its own block, item and movement registration and shares the existing filter block entity and renderer. Create owns the slot NBT, filter returns, movement progress, inventory insertion and overflow. The tree tool uses Create's breaker path and targets the same working plane as the crop harvester. Its rear face does not cut.
+The tree tool has its own block, item and movement registration and shares the existing filter block entity and renderer. Create owns the slot NBT, filter returns, movement progress, inventory insertion and overflow. The tree tool uses Create's breaker path and targets the same working plane as the crop harvester. Its rear face does not cut. While moving through an already visited cell, it also rechecks collisionless twisting and weeping vines that may have appeared since entry; it uses the same filter, claim and break checks.
 
 Create's translating collider calls canBreak without the moving block's data. TreeCollisionMixin wraps that call, using the collider position minus the anchor to locate the exact tool and filter. Other tools call the original operation unchanged. A missing filter, a disabled actor, reverse motion or a protected solid cannot acquire a collision exemption. The server checks again at the actual cut. A veto on a solid stalls the actor and retries once per second.
 
@@ -44,3 +44,29 @@ Use a fresh disposable world with OpenPAC and Create. Force-load the test area w
 3. For a stalled machine inspect `execute as @e[type=create:gantry_contraption] run data get entity @s Contraption.Actors`. A progressing breaker has BreakingPos and Progress. BlockedAt with CompletedCut means the block survived the final cut. Check protection and support dependencies before restarting.
 4. Repeat on fresh lanes with the filter removed and with warped stem explicitly protected. In both cases the solid trunk must stop the tree tool. Keep the parking area in the same claim. OpenPAC can prevent disassembly in a foreign claim and cause the moving blocks to drop as items.
 5. Remove the test tickets with `forceload remove -16 -16 47 31`.
+
+## Nether vine regression (including growth during travel)
+
+Use a fresh disposable superflat world. This fixture disables random ticks to make plant states deterministic; do not run it in a production world. The lanes occupy X 0–28, Y 80–84, Z 0–20. Force-load with `forceload add -16 -16 47 31`. When OpenPAC is installed, claim all fixture chunks for the same owner with ordinary building protection before starting.
+
+1. Run [vines-setup.mcfunction](../scripts/tests/tree-harvester/vines-setup.mcfunction) line by line in the server console. The first three lanes start immediately. Before starting the fourth lane, wait 30 seconds, then run [vines-check.mcfunction](../scripts/tests/tree-harvester/vines-check.mcfunction). Require all six PASS messages. The lanes respectively allow harvesting, explicitly protect both vine items, and use an empty filter. Both isolated heads and three-segment chains are covered, as are fungus, substrate and the solid stop.
+2. To reproduce the missed visit deterministically, run `tick freeze`, then `setblock 0 82 20 create:creative_motor[facing=east]{ScrollValue:-16}`. Use `tick step 1` (or several ticks until the blade approaches X=10) and inspect `data get entity @e[type=create:gantry_contraption,limit=1] Contraption.Actors[0]` after each step. The other three gantries must already be parked. Stop when the actor's Position X is between 10.1 and 10.6, Y is within block 82, Z is within block 18, FirstMovement is 0b and Motion is eastward and small enough that the next tick stays inside X=10. The cell must initially be air.
+3. While frozen, run the two commands below, then advance exactly one tick. Verify that the actor is still within block X=10 and that both plant blocks are air. Before the fix the cell was visited while empty, so neither block is cut on this tick; after the fix the same-cell moving check should remove both. Do not count a cut on a later return trip as a pass.
+
+```mcfunction
+setblock 10 82 18 twisting_vines[age=25]
+setblock 10 83 18 twisting_vines[age=25]
+```
+
+```mcfunction
+tick step 1
+```
+
+After the step finishes:
+```mcfunction
+data get entity @e[type=create:gantry_contraption,limit=1] Contraption.Actors[0].Position
+execute if block 10 82 18 air if block 10 83 18 air run say PASS_late_twisting_vines
+```
+
+4. Repeat the late-growth check in a fresh fixture with `twisting_vines` added to the fourth lane's protection filter before assembly; both the body and tip must remain. Repeat with no filter and with movement away from the blade (rear face); neither may cut the vine. If using a test event listener, also cancel BreakEvent for the new vine positions and verify that the vine is retained. The normal filter and claim checks still apply on every attempted cut.
+5. Run the existing mixed tree fixture and the paired OpenPAC claim regression to check the native breaker path and storage. Unfreeze with `tick unfreeze` and remove fixture tickets with `forceload remove -16 -16 47 31` when done. Discard the test world.

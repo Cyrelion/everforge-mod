@@ -117,6 +117,24 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
             return;
         }
         super.tick(context);
+
+        // Create only visits a cell on entry. A fertilized vine can appear while
+        // the blade is still moving through that cell, without another visit.
+        if (!context.stall && !context.firstMovement && context.position != null
+                && context.motion.lengthSqr() > 0) {
+            BlockPos pos = BlockPos.containing(context.position);
+            if (pos.equals(BlockPos.containing(context.position.subtract(context.motion)))
+                    && context.world.isLoaded(pos)) {
+                BlockState state = context.world.getBlockState(pos);
+                if (isNetherVine(state) && state.getCollisionShape(context.world, pos).isEmpty())
+                    visitNewPosition(context, pos);
+            }
+        }
+    }
+
+    private static boolean isNetherVine(BlockState state) {
+        return state.is(Blocks.TWISTING_VINES) || state.is(Blocks.TWISTING_VINES_PLANT)
+            || state.is(Blocks.WEEPING_VINES) || state.is(Blocks.WEEPING_VINES_PLANT);
     }
 
     @Override
