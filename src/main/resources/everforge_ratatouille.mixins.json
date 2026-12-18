@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "de.everforge.mod.mixin.ratatouille",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["CompostFluidTankMixin", "CompostTowerFluidHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

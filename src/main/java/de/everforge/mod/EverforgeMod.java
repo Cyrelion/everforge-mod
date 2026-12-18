@@ -7,9 +7,12 @@ import de.everforge.mod.server.audit.PlayerPresenceTracker;
 import de.everforge.mod.server.create.CreateLogisticsNetworkManager;
 import de.everforge.mod.server.opac.OpenPacAutoMode;
 import de.everforge.mod.server.opac.OpenPacServerForceloadHotfix;
+import de.everforge.mod.server.ratatouille.CompostConfig;
 import de.everforge.mod.server.worldedit.WorldEditOpenPacIntegration;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 
 /**
  * Common entry point for the Everforge Mod.
@@ -21,7 +24,8 @@ import net.neoforged.fml.common.Mod;
 public final class EverforgeMod {
     public static final String MOD_ID = "everforge_mod";
 
-    public EverforgeMod(IEventBus bus) {
+    public EverforgeMod(IEventBus bus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, CompostConfig.SPEC, "everforge-compost-server.toml");
         PlayerCommandAudit.install();
         PlayerPresenceTracker.install();
 
