@@ -31,6 +31,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour {
@@ -117,24 +120,6 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
             return;
         }
         super.tick(context);
-
-        // Create only visits a cell on entry. A fertilized vine can appear while
-        // the blade is still moving through that cell, without another visit.
-        if (!context.stall && !context.firstMovement && context.position != null
-                && context.motion.lengthSqr() > 0) {
-            BlockPos pos = BlockPos.containing(context.position);
-            if (pos.equals(BlockPos.containing(context.position.subtract(context.motion)))
-                    && context.world.isLoaded(pos)) {
-                BlockState state = context.world.getBlockState(pos);
-                if (isNetherVine(state) && state.getCollisionShape(context.world, pos).isEmpty())
-                    visitNewPosition(context, pos);
-            }
-        }
-    }
-
-    private static boolean isNetherVine(BlockState state) {
-        return state.is(Blocks.TWISTING_VINES) || state.is(Blocks.TWISTING_VINES_PLANT)
-            || state.is(Blocks.WEEPING_VINES) || state.is(Blocks.WEEPING_VINES_PLANT);
     }
 
     @Override
@@ -155,7 +140,12 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
     protected void destroyBlock(MovementContext context, BlockPos pos) {
         var level = (ServerLevel) context.world;
         var state = level.getBlockState(pos);
-        if (!cut(context, level, pos, state, 1)) {
+        // A direct Nether vine body cut can use vanilla's natural collapse.
+        // Secondary tree harvesting and single heads keep their existing path.
+        boolean cut = state.is(Blocks.TWISTING_VINES_PLANT) || state.is(Blocks.WEEPING_VINES_PLANT)
+            ? cutNetherVineBody(context, level, pos, state, 1)
+            : cut(context, level, pos, state, 1);
+        if (!cut) {
             if (!state.getCollisionShape(level, pos).isEmpty()) {
                 hold(context, pos);
                 context.data.put("CompletedCut", NbtUtils.writeBlockState(state));
@@ -188,6 +178,66 @@ public final class TreeHarvesterMovement extends BlockBreakingMovementBehaviour 
         if (current != state && (growth(state) == null || growth(state) != growth(current)))
             return false;
         return cutSingle(context, level, pos, current, chance);
+    }
+
+    private boolean cutNetherVineBody(MovementContext context, ServerLevel level, BlockPos pos,
+                                      BlockState state, float chance) {
+        Direction direction = growth(state);
+        List<BlockState> chain = new ArrayList<>();
+        BlockPos cursor = pos;
+        // Snapshot the affected chain before requesting any break. Keep the existing
+        // bound of 128 dependent segments plus the block in the blade.
+        while (!level.isOutsideBuildHeight(cursor)) {
+            if (!level.isLoaded(cursor))
+                return false;
+            BlockState segment = level.getBlockState(cursor);
+            if (!isNetherVine(segment) || growth(segment) != direction)
+                break;
+            if (chain.size() >= 129)
+                return false;
+            chain.add(segment);
+            cursor = cursor.relative(direction);
+        }
+        if (chain.isEmpty() || chain.get(0) != state)
+            return false;
+
+        // A veto on any affected block retains the entire chain. Do not remove
+        // the tip first or depend on a body-to-head state transition.
+        for (int i = 0; i < chain.size(); i++) {
+            BlockPos target = pos.relative(direction, i);
+            BlockState segment = chain.get(i);
+            if (level.getBlockState(target) != segment || !canBreak(level, target, segment)
+                    || protectedBy(level, context.getFilterFromBE(), segment)
+                    || !TreeCutAccess.requestBreak(context, level, target, segment))
+                return false;
+        }
+        // BreakEvent handlers can change the world. Recheck the approved chain
+        // and its end before causing vanilla neighbour updates.
+        for (int i = 0; i < chain.size(); i++) {
+            BlockPos target = pos.relative(direction, i);
+            BlockState segment = chain.get(i);
+            if (level.getBlockState(target) != segment || !canBreak(level, target, segment)
+                    || protectedBy(level, context.getFilterFromBE(), segment)
+                    || !TreeCutAccess.allows(level, context.contraption, target))
+                return false;
+        }
+        if (!level.isOutsideBuildHeight(cursor)) {
+            if (!level.isLoaded(cursor))
+                return false;
+            BlockState next = level.getBlockState(cursor);
+            if (isNetherVine(next) && growth(next) == direction)
+                return false;
+        }
+
+        // Only the working-plane block goes into the contraption's normal loot
+        // path. Unsupported segments drop naturally in the world.
+        BlockHelper.destroyBlock(level, pos, chance, stack -> collectOrDropItem(context, stack));
+        return level.getBlockState(pos) != state;
+    }
+
+    private static boolean isNetherVine(BlockState state) {
+        return state.is(Blocks.TWISTING_VINES) || state.is(Blocks.TWISTING_VINES_PLANT)
+            || state.is(Blocks.WEEPING_VINES) || state.is(Blocks.WEEPING_VINES_PLANT);
     }
 
     private static Direction growth(BlockState state) {

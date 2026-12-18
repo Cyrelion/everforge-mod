@@ -63,12 +63,17 @@ setblock 15 80 12 weeping_vines[age=25]
 setblock 15 81 12 weeping_vines_plant
 setblock 15 82 12 weeping_vines_plant
 setblock 22 82 12 netherrack
-# Slow fourth lane: leave the motor disconnected until the late-growth test.
+# Slow fourth lane: pre-grown chain, leave the motor disconnected for the base-only test.
 fill 1 82 20 28 82 20 create:gantry_shaft[facing=east]
 setblock 1 82 19 create:gantry_carriage[facing=north]
 setblock 1 82 18 barrel
 setblock 2 82 18 everforge:advanced_mechanical_tree_harvester[facing=east]{Filter:{id:"create:filter",count:1,components:{"create:filter_items":[{slot:0,item:{id:"minecraft:warped_nylium",count:1}},{slot:1,item:{id:"minecraft:netherrack",count:1}}],"create:filter_items_blacklist":false}}}
 fill 4 81 18 21 81 18 warped_nylium
+setblock 10 82 18 twisting_vines[age=25]
+setblock 10 83 18 twisting_vines[age=25]
+setblock 10 84 18 twisting_vines[age=25]
+setblock 10 83 18 twisting_vines_plant
+setblock 10 82 18 twisting_vines_plant
 setblock 22 82 18 netherrack
 setblock 0 82 2 create:creative_motor[facing=east]{ScrollValue:-128}
 setblock 0 82 8 create:creative_motor[facing=east]{ScrollValue:-128}
