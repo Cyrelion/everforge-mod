@@ -2,6 +2,12 @@
 
 All notable changes to the Everforge Mod are documented in this file.
 
+## Unreleased
+
+### Added
+
+- Optional Jade integration for Create: Ender Link's Ender Vaults, displaying the shared inventory and actual occupied/total slot count without changing storage behavior.
+
 ## 0.4.1
 
 ### Added

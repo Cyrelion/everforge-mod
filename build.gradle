@@ -80,6 +80,12 @@ dependencies {
         transitive = false
     }
 
+    // Jade 15.10.6 for Minecraft 1.21.1 / NeoForge (runtime remains optional).
+    // Only the Jade API is required; Ender Link is accessed via NeoForge capabilities.
+    compileOnly('maven.modrinth:nvQzSEkH:eYz2YBGT') {
+        transitive = false
+    }
+
     // Create 6.0.10 development dependency, matching the Everforge runtime.
     // The supporting libraries are compile-time only and are already provided
     // by Create in the actual modpack/server environment.
