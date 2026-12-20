@@ -8,5 +8,8 @@
   "everforge.ponder.tree_protection.header": "Protecting plants while felling trees",
   "everforge.ponder.tree_protection.text_1": "Without a filter the tool stays idle. Insert a List Filter in allow mode.",
   "everforge.ponder.tree_protection.text_2": "Matches are protected. Include the warped fungus and soil to clear only the roots and wart block.",
-  "everforge.jade.ender_vault.shared_storage": "Shared storage: %s/%s slots (%s%%)"
+  "everforge.jade.ender_vault.shared_storage": "Shared storage: %s/%s slots (%s%%)",
+  "everforge.goggles.ender_vault.empty": "Empty",
+  "everforge.goggles.ender_vault.more": "%s more item types",
+  "everforge.goggles.ender_vault.more_sneak": "%s more item types (hold Shift)"
 }

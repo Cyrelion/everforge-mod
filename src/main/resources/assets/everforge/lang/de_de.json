@@ -8,5 +8,8 @@
   "everforge.ponder.tree_protection.header": "Pflanzen beim Fällen schützen",
   "everforge.ponder.tree_protection.text_1": "Ohne Filter bleibt der Baumernter inaktiv. Setze einen Listenfilter im Erlauben-Modus ein.",
   "everforge.ponder.tree_protection.text_2": "Treffer bleiben stehen. Schütze den Wirrpilz und den Boden, damit nur Wurzeln und Warzenblöcke verschwinden.",
-  "everforge.jade.ender_vault.shared_storage": "Gemeinsamer Speicher: %s/%s Slots (%s%%)"
+  "everforge.jade.ender_vault.shared_storage": "Gemeinsamer Speicher: %s/%s Slots (%s%%)",
+  "everforge.goggles.ender_vault.empty": "Leer",
+  "everforge.goggles.ender_vault.more": "%s weitere Item-Typen",
+  "everforge.goggles.ender_vault.more_sneak": "%s weitere Item-Typen (Umschalt halten)"
 }
