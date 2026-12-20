@@ -1,5 +1,6 @@
 package de.everforge.mod;
 
+import de.everforge.mod.compat.enderlink.EnderVaultNetwork;
 import de.everforge.mod.harvester.Harvesters;
 import net.neoforged.bus.api.IEventBus;
 import de.everforge.mod.server.audit.PlayerCommandAudit;
@@ -28,6 +29,7 @@ public final class EverforgeMod {
         container.registerConfig(ModConfig.Type.SERVER, CompostConfig.SPEC, "everforge-compost-server.toml");
         PlayerCommandAudit.install();
         PlayerPresenceTracker.install();
+        bus.addListener(EnderVaultNetwork::register);
 
         ModList mods = ModList.get();
         if (mods.isLoaded("create")) {

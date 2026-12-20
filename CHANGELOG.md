@@ -6,6 +6,7 @@ All notable changes to the Everforge Mod are documented in this file.
 
 ### Added
 
+- Extend Ender Vault shared storage inspection to Create's Engineer's Goggles, independently of Jade, with live occupied slots and aggregated item counts. Hold Shift to expand the item list.
 - Optional Jade integration for Create: Ender Link's Ender Vaults, displaying the shared inventory and actual occupied/total slot count without changing storage behavior.
 
 ## 0.4.1

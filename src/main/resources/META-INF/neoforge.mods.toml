@@ -22,6 +22,9 @@ config="everforge_tree.mixins.json"
 [[mixins]]
 config="everforge_ratatouille.mixins.json"
 
+[[mixins]]
+config="everforge_enderlink.mixins.json"
+
 [[dependencies.everforge_mod]]
 modId="neoforge"
 type="required"
